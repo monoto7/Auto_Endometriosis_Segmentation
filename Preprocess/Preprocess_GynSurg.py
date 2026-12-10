@@ -23,7 +23,7 @@ ANNOTS_DIR = Path(
 
 # --- Output folder ---
 OUT_ROOT = Path(
-    r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit_65"
+    r"/data/m_meyer/AES/SplitDatasets/GynSurg/Split_4/"
 )
 
 # --- Split settings ---
@@ -31,7 +31,11 @@ TRAIN_RATIO = 0.60
 VAL_RATIO = 0.20
 TEST_RATIO = 0.20
 
-RANDOM_SEED = 65
+RANDOM_SEED = 82
+PREDETERMINED_TRAIN=["GANSEG_01","GANSEG_03","GANSEG_05"]
+PREDETERMINED_VAL=["GANSEG_02"]
+PREDETERMINED_TEST=["GANSEG_04"]
+PREDETERMINED = True
 
 # If True, deletes existing output folder before recreating it.
 # Keep False unless you intentionally want to overwrite everything.
@@ -87,17 +91,40 @@ def collect_image_mask_pairs():
 
 def group_pairs_by_case(pairs):
     """
-    Groups image-mask pairs by case ID to reduce leakage between train/val/test.
+    Groups image-mask pairs by case ID to reduce leakage between train/val/test and provides information on the number of cases to guarantee split minimum
     """
-    grouped = defaultdict(list)
+    #grouped = defaultdict(list)
+    #for image_path, mask_path in pairs:
+    #    case_id = extract_case_id(image_path)
+    #    grouped[case_id].append((image_path, mask_path))
+    #
+    #print(f"Unique case groups found:      {len(grouped)}")
+    #
+    #return grouped
+
+    grouped = {}
     for image_path, mask_path in pairs:
         case_id = extract_case_id(image_path)
-        grouped[case_id].append((image_path, mask_path))
-
+        grouped[case_id] = grouped.get(case_id,[[],0])
+        grouped[case_id][0].append((image_path, mask_path))
+        grouped[case_id][1]+=1
     print(f"Unique case groups found:      {len(grouped)}")
 
     return grouped
 
+def split_cases_predetermined(grouped_pairs):
+    split_dict = {
+            "train": [],
+            "val": [],
+            "test": [],
+    }
+    for case in PREDETERMINED_TRAIN:
+        split_dict["train"].extend(grouped_pairs[case][0])
+    for case in PREDETERMINED_VAL:
+        split_dict["val"].extend(grouped_pairs[case][0])
+    for case in PREDETERMINED_TEST:
+        split_dict["test"].extend(grouped_pairs[case][0])
+    return split_dict
 
 def split_cases(grouped_pairs):
     """
@@ -105,6 +132,7 @@ def split_cases(grouped_pairs):
     This keeps all frames from the same case in the same split.
     """
     case_ids = list(grouped_pairs.keys())
+    
 
     random.seed(RANDOM_SEED)
     random.shuffle(case_ids)
@@ -114,7 +142,35 @@ def split_cases(grouped_pairs):
     n_train = int(round(n_cases * TRAIN_RATIO))
     n_val = int(round(n_cases * VAL_RATIO))
 
+
     train_cases = case_ids[:n_train]
+
+    #NOTE Handling for minimum train split size
+    total=0
+    for case_id in case_ids:
+        total+= grouped_pairs[case_id][1]
+    min_train = int(total * TRAIN_RATIO)
+    train_count = 0
+    for case_id in train_cases:
+        train_count+=grouped_pairs[case_id][1]
+    train_index = 0
+    while train_count <= min_train:
+        train_case = case_ids[train_index]
+        train_count = 0
+        
+        for compare_index in range(n_train,n_cases):
+            case_to_compare = case_ids[compare_index]
+            if(grouped_pairs[train_case][1]< grouped_pairs[case_to_compare][1]):
+                case_ids[train_index], case_ids[compare_index] = case_ids[compare_index], case_ids[train_index]
+        
+        train_cases = case_ids[:n_train]
+        for case_id in train_cases:
+            train_count+=grouped_pairs[case_id][1]
+        train_index+=1
+        if train_index==n_train:
+            train_index=0
+
+    
     val_cases = case_ids[n_train:n_train + n_val]
     test_cases = case_ids[n_train + n_val:]
 
@@ -125,13 +181,13 @@ def split_cases(grouped_pairs):
     }
 
     for case_id in train_cases:
-        split_dict["train"].extend(grouped_pairs[case_id])
+        split_dict["train"].extend(grouped_pairs[case_id][0])
 
     for case_id in val_cases:
-        split_dict["val"].extend(grouped_pairs[case_id])
+        split_dict["val"].extend(grouped_pairs[case_id][0])
 
     for case_id in test_cases:
-        split_dict["test"].extend(grouped_pairs[case_id])
+        split_dict["test"].extend(grouped_pairs[case_id][0])
 
     print("\nCase-level split:")
     print(f"  Train cases: {len(train_cases)}")
@@ -341,7 +397,8 @@ def main():
     pairs = collect_image_mask_pairs()
     print(len(pairs))
     grouped_pairs = group_pairs_by_case(pairs)
-    split_dict = split_cases(grouped_pairs)
+    case_splitter =  split_cases_predetermined if PREDETERMINED else split_cases
+    split_dict = case_splitter(grouped_pairs)
     print(len(split_dict["train"]))
     print(len(split_dict["val"]))
     print(len(split_dict["test"]))
