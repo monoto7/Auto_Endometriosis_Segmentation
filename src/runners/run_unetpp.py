@@ -23,6 +23,7 @@ from src.evaluation.metrics import compute_multiclass_metrics
 
 
 from src.utils.loss_funcs import combined_multiclass_loss
+from src.utils.loss_funcs import combined_binary_loss
 from src.utils.mask_utils import probability_to_mask
 from src.utils.mask_utils import load_mask
 from src.utils.mask_utils import collect_probabilities_for_split
@@ -46,13 +47,6 @@ def dice_loss_from_logits(logits, targets, eps=1e-7):
     dice = (2.0 * intersection + eps) / (cardinality + eps)
 
     return 1.0 - dice.mean()
-
-
-def combined_loss(logits, targets, dice_weight=0.5, ce_weight=0.5):
-    dice = dice_loss_from_logits(logits, targets)
-    bce = torch_functional.binary_cross_entropy_with_logits(logits, targets)
-
-    return dice_weight * dice + ce_weight * bce
 
 
 def save_binary_mask(mask: np.ndarray, output_path: Path):
@@ -111,7 +105,7 @@ def train_one_epoch(model, dataloader, optimizer, device, loss_cfg, binary=True)
         optimizer.zero_grad(set_to_none=True)
 
         logits = model(images)
-        lossFunc = combined_loss
+        lossFunc = combined_binary_loss
         
         if(not binary):
             lossFunc = combined_multiclass_loss
@@ -155,7 +149,7 @@ def validate_one_epoch(
         logits = model(images)
 
         #Reworked to have loss function depend on whether it's binary
-        lossFunc = combined_loss
+        lossFunc = combined_binary_loss
         if(len(classes) != 1):
             lossFunc = combined_multiclass_loss
         loss = lossFunc(
@@ -362,14 +356,14 @@ def estimate_inference_time_per_image(model, dataloader, device):
     return total_time_ms / total_images
 
 
-def train_and_evaluate(experiment_config_path):
+def train_and_evaluate(experiment_config_path,vars:dict={}):
     experiment_config_path = Path(experiment_config_path)
     project_root = Path(__file__).resolve().parents[2]
 
-    exp_cfg = load_yaml(experiment_config_path)
+    exp_cfg = load_yaml(experiment_config_path,vars)
 
-    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"])
-    model_cfg = load_yaml(project_root / exp_cfg["model_config"])
+    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"],vars)
+    model_cfg = load_yaml(project_root / exp_cfg["model_config"],vars)
 
     dataset_name = dataset_cfg["dataset_name"]
     dataset_root = Path(dataset_cfg["dataset_root"])
@@ -403,8 +397,6 @@ def train_and_evaluate(experiment_config_path):
     #Added support for classes and multiclass behaviour
     classes = dataset_cfg.get("classes", ["255"])
     binary = len(classes) == 1
-    print("Binary?")
-    print(binary)
 
     Dataset = BinarySegmentationDataset
     if(not binary):

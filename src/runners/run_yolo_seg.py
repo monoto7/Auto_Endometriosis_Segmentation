@@ -310,19 +310,20 @@ def evaluate_yolo_split(
 
         merged_name = f"{image_path.stem}.png"
         merged_path = merged_dir / merged_name
-
+        selected_only = "selected_images" in save_cfg
         if save_cfg.get("merged_masks", True):
-            save_mask(pred_mask, merged_path)
+            if(not selected_only or Path(image_name).stem in save_cfg["selected_images"]):
+                save_mask(pred_mask, merged_path)
 
         if save_cfg.get("overlays", True):
             overlay_path = overlay_dir / f"{image_path.stem}_overlay.png"
-
-            save_overlay(
-                image_path=image_path,
-                gt_mask=gt_mask,
-                pred_mask=pred_mask,
-                output_path=overlay_path,
-            )
+            if(not selected_only or Path(image_name).stem in save_cfg["selected_images"]):
+                save_overlay(
+                    image_path=image_path,
+                    gt_mask=gt_mask,
+                    pred_mask=pred_mask,
+                    output_path=overlay_path,
+                )
         for class_name in classes:
             metrics = compute_multiclass_metrics(
                         pred_mask=pred_mask,
@@ -416,14 +417,14 @@ def evaluate_yolo_split(
     return metrics_df
 
 
-def train_and_evaluate(experiment_config_path):
+def train_and_evaluate(experiment_config_path,vars:dict={}):
     experiment_config_path = Path(experiment_config_path)
     project_root = Path(__file__).resolve().parents[2]
 
-    exp_cfg = load_yaml(experiment_config_path)
+    exp_cfg = load_yaml(experiment_config_path,vars)
 
-    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"])
-    model_cfg = load_yaml(project_root / exp_cfg["model_config"])
+    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"],vars)
+    model_cfg = load_yaml(project_root / exp_cfg["model_config"],vars)
 
     dataset_name = dataset_cfg["dataset_name"]
     dataset_root = Path(dataset_cfg["dataset_root"])

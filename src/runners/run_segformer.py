@@ -25,6 +25,7 @@ from src.evaluation.metrics import compute_binary_metrics
 from src.evaluation.metrics import compute_multiclass_metrics
 
 from src.utils.loss_funcs import combined_multiclass_loss
+from src.utils.loss_funcs import combined_binary_loss
 
 from src.utils.stats_utils import evaluate_records_and_save
 from src.utils.stats_utils import run_threshold_sweep
@@ -165,7 +166,7 @@ def train_one_epoch(model, dataloader, optimizer, device, loss_cfg, binary = Tru
         )
 
         #Reworked to have loss function depend on whether it's binary
-        lossFunc = combined_loss
+        lossFunc = combined_binary_loss
         if(not binary):
             lossFunc = combined_multiclass_loss
 
@@ -426,14 +427,14 @@ def estimate_inference_time_per_image(model, dataloader, device):
     return total_time_ms / total_images
 
 
-def train_and_evaluate(experiment_config_path):
+def train_and_evaluate(experiment_config_path, vars:dict = {}):
     experiment_config_path = Path(experiment_config_path)
     project_root = Path(__file__).resolve().parents[2]
 
-    exp_cfg = load_yaml(experiment_config_path)
+    exp_cfg = load_yaml(experiment_config_path, vars)
 
-    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"])
-    model_cfg = load_yaml(project_root / exp_cfg["model_config"])
+    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"], vars)
+    model_cfg = load_yaml(project_root / exp_cfg["model_config"], vars)
 
     dataset_name = dataset_cfg["dataset_name"]
     dataset_root = Path(dataset_cfg["dataset_root"])
@@ -470,12 +471,11 @@ def train_and_evaluate(experiment_config_path):
 
     #Choose dataset loader based upon number of labels to prevent binarization
     Dataset = BinarySegmentationDataset
-
     if num_labels > 1:
         Dataset = GrayscaleSegmentationDataset
+    
     classes = dataset_cfg.get("classes", ["255"])
     
-
     train_dataset = Dataset(
         images_dir=dataset_root / train_cfg["images"],
         masks_dir=dataset_root / train_cfg["masks"],

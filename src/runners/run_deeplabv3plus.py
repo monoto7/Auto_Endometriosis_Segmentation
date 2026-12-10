@@ -30,8 +30,10 @@ from src.utils.mask_utils import load_mask
 from src.utils.mask_utils import collect_probabilities_for_split
 
 #Standardize loss handling for multiclass case
-from src.utils.loss_funcs import DiceCELossModule
 from src.utils.loss_funcs import dice_loss_from_logits_multiclass
+from src.utils.loss_funcs import dice_loss_from_logits_binary
+from src.utils.loss_funcs import combined_multiclass_loss
+from src.utils.loss_funcs import combined_binary_loss
 
 #Standardize yaml loading
 from src.utils.misc_utils import load_yaml
@@ -212,11 +214,7 @@ def validate_one_epoch(model, dataloader, criterion, device, threshold: float = 
         loss = criterion(logits, masks)
         dice = None
         if(binary):
-            dice = compute_batch_dice_from_logits(
-                logits=logits,
-                masks=masks,
-                threshold=threshold,
-            )
+            dice = (1 - dice_loss_from_logits_binary(logits,masks.squeeze(1).long())).item()
         else:
             dice = (1 - dice_loss_from_logits_multiclass(logits,masks.squeeze(1).long())).item()
         running_loss += loss.item() * images.size(0)
@@ -328,14 +326,14 @@ def save_training_time_summary(
     )
 
 
-def train_and_evaluate(experiment_config_path):
+def train_and_evaluate(experiment_config_path,vars:dict={}):
     experiment_config_path = Path(experiment_config_path)
     project_root = Path(__file__).resolve().parents[2]
 
-    exp_cfg = load_yaml(experiment_config_path)
+    exp_cfg = load_yaml(experiment_config_path,vars)
 
-    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"])
-    model_cfg = load_yaml(project_root / exp_cfg["model_config"])
+    dataset_cfg = load_yaml(project_root / exp_cfg["dataset_config"],vars)
+    model_cfg = load_yaml(project_root / exp_cfg["model_config"],vars)
 
     dataset_name = dataset_cfg["dataset_name"]
     dataset_root = Path(dataset_cfg["dataset_root"])
@@ -439,16 +437,13 @@ def train_and_evaluate(experiment_config_path):
 
     loss_cfg = model_cfg.get("loss", {})
 
-    LossFunc = DiceBCELoss
+    LossFunc = combined_binary_loss
     if(num_labels>1):
-        LossFunc = DiceCELossModule
+        LossFunc = combined_multiclass_loss
 
     #Removed explicit declaration of parameter names for simpler handling
     #TODO maybe should make a parent class both DiceBCELoss and DiceCELossModule inherit from
-    criterion = LossFunc(
-        float(loss_cfg.get("dice_weight", 0.5)),
-        float(loss_cfg.get("bce_weight", 0.5)),
-    )
+    criterion = LossFunc
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
