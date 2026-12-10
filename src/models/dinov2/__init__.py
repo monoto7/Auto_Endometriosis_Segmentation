@@ -1,0 +1,1 @@
+from src.models.dinov2.dinov2_model import build_dinov2_model
