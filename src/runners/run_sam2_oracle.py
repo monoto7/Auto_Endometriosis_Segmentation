@@ -320,17 +320,17 @@ def run_one_prompt_mode(
     print(f"  {summary_csv}")
 
 
-def run_experiment(experiment_config_path: str):
+def run_experiment(experiment_config_path: str,vars:dict={}):
     import torch
 
     experiment_config_path = Path(experiment_config_path)
     project_root = Path(__file__).resolve().parents[2]
     
-    exp_cfg = load_yaml(experiment_config_path)
+    exp_cfg = load_yaml(experiment_config_path,vars)
     dataset_cfg_path = project_root / exp_cfg["dataset_config"]
     model_cfg_path = project_root / exp_cfg["model_config"]
-    dataset_cfg = load_yaml(Path(dataset_cfg_path))
-    model_cfg = load_yaml(Path(model_cfg_path))
+    dataset_cfg = load_yaml(Path(dataset_cfg_path),vars)
+    model_cfg = load_yaml(Path(model_cfg_path),vars)
 
     dataset_name = dataset_cfg["dataset_name"]
     dataset_root = Path(dataset_cfg["dataset_root"])
