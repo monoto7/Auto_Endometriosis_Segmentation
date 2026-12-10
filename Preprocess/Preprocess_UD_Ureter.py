@@ -87,6 +87,7 @@ def collect_image_mask_pairs():
 def group_pairs_by_case(pairs):
     """
     Groups image-mask pairs by case ID to reduce leakage between train/val/test.
+    Also stores the class count for split stratification
     """
     grouped = {}
     for image_path, mask_path in pairs:
