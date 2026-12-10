@@ -1,0 +1,21 @@
+dataset_name: UD Ureter
+
+dataset_root: "/data/m_meyer/AES/SplitDatasets/UDUreter_ClassSplit"
+
+splits:
+  train:
+    images: "train/images"
+    masks: "train/masks"
+    prompts: "oracle_prompts/UDUreter_train_oracle_prompts.csv"
+
+  val:
+    images: "val/images"
+    masks: "val/masks"
+    prompts: "oracle_prompts/UDUreter_val_oracle_prompts.csv"
+
+  test:
+    images: "test/images"
+    masks: "test/masks"
+    prompts: "oracle_prompts/UDUreter_test_oracle_prompts.csv"
+  
+classes: [85,170,255]

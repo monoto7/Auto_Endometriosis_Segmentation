@@ -1,0 +1,15 @@
+experiment_name: "UDUreter_SegFormer_Trained"
+dataset_config: "configs/datasets/UDUreter.yaml"
+model_config: "configs/models/segformer.yaml"
+output_root: "/data/m_meyer/AES/OrganSegmentationResults/UDUreter/SegFormer/trained/"
+
+splits:
+  train: train
+  val: val
+  test: test
+
+save:
+  merged_masks: true
+  overlays: true
+
+num_labels: 4
