@@ -7,11 +7,12 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 from tqdm import tqdm
-
+import copy
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-
+from src.utils.misc_utils import make_subconfigs
+from src.utils.misc_utils import edit_yaml
 from src.utils.nnunet_env import (
     setup_nnunet_environment,
     NNUNET_RAW,
@@ -44,21 +45,23 @@ DATASETS = [
     #     ),
     #     "nnunet_name": "GLENDA_clean",
     # },
-    {
-        "dataset_id": 504,
-        "dataset_name": "GynSurg",
-        "standardized_root": Path(
-            r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit"
-        ),
-        "nnunet_name": "GynSurg",
-        #Added to have handling for multiclass cases
-        "labels": {
-            "background": 0,
-            "uterus": 1,
-            "fallopian tubes": 2,
-            "ovaries": 3,
-        },
-    },
+    # {
+    #     "dataset_id": 504,
+    #     "dataset_name": "GynSurg",
+    #     "standardized_root": Path(
+    #         r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit"
+    #     ),
+    #     "nnunet_name": "GynSurg",
+    #     #Added to have handling for multiclass cases
+    #     "labels": {
+    #         "background": 0,
+    #         "uterus": 1,
+    #         "fallopian tubes": 2,
+    #         "ovaries": 3,
+    #     },
+    #     "value_map":
+    #     {0:0,85:1,170:2,255:3}
+    # },
     # {
     #     "dataset_id": 505,
     #     "dataset_name": "GynSurg85",
@@ -95,9 +98,68 @@ DATASETS = [
     #         "ovaries": 1,
     #     },
     # },
+    {
+         "dataset_id": 600,
+         "dataset_name": "GynSurg",
+         "standardized_root": Path(
+             r"/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/multi"
+         ),
+         "nnunet_name": "GynSurg_multi_{fold}",
+         #Added to have handling for multiclass cases
+         "labels": {
+             "background": 0,
+             "uterus": 1,
+             "fallopian tubes": 2,
+             "ovaries": 3,
+         },
+         "value_map":
+         {0:0,85:1,170:2,255:3},
+         "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "SAM.yaml",
+    },
+    {
+        "dataset_id": 610,
+        "dataset_name": "GynSurg",
+        "standardized_root": Path(
+            r"/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/85"
+        ),
+        "nnunet_name": "GynSurg_85_{fold}",
+        #Added to have handling for multiclass cases
+        "labels": {
+            "background": 0,
+            "uterus": 1,
+        },
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "SAM.yaml",
+    },
+    {
+        "dataset_id": 620,
+        "dataset_name": "GynSurg",
+        "standardized_root": Path(
+            r"/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/170"
+        ),
+        "nnunet_name": "GynSurg_170_{fold}",
+        #Added to have handling for multiclass cases
+        "labels": {
+            "background": 0,
+            "fallopian tubes": 1,
+        },
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "SAM.yaml",
+    },
+    {
+        "dataset_id": 630,
+        "dataset_name": "GynSurg",
+        "standardized_root": Path(
+            r"/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/255"
+        ),
+        "nnunet_name": "GynSurg_255_{fold}",
+        #Added to have handling for multiclass cases
+        "labels": {
+            "background": 0,
+            "ovaries": 1,
+        },
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "SAM.yaml",
+    },
 ]
 
-valueRange = {0:0,85:1,170:2,255:3}
 
 IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"]
 
@@ -143,7 +205,7 @@ def read_label_mask(mask_path: Path) -> np.ndarray:
 
     return label_np
 
-def read_label_mask_multiclass(mask_path: Path) -> np.ndarray:
+def read_label_mask_multiclass(mask_path: Path, valueRange:dict) -> np.ndarray:
     mask = Image.open(mask_path).convert("L")
     mask_np = np.array(mask)
 
@@ -189,6 +251,7 @@ def convert_split_to_nnunet(
     dataset_folder: Path,
     split: str,
     multiclass: bool = False,
+    valueMap:dict|None = None,
 ):
     images_dir = standardized_root / split / "images"
     masks_dir = standardized_root / split / "masks"
@@ -212,10 +275,17 @@ def convert_split_to_nnunet(
 
         image_np = read_rgb_image(image_path)
 
-        mask_reader = read_label_mask
+
+        label_np = None
+        
         if(multiclass):
-            mask_reader = read_label_mask_multiclass
-        label_np = mask_reader(mask_path)
+            if not isinstance(valueMap,dict):
+                raise ValueError(f"value map must be provided for multiclass contexts as a dict"
+                                 f"map the original mask to the value nnunetV2 should use")
+            label_np = read_label_mask_multiclass(mask_path,valueMap)
+        else:
+            label_np = read_label_mask(mask_path)
+        
 
         if image_np.shape[:2] != label_np.shape[:2]:
             raise ValueError(
@@ -383,6 +453,7 @@ def save_conversion_report(dataset_folder: Path, dataset_name: str, rows):
 
 
 def convert_dataset(dataset_cfg):
+    print(dataset_cfg)
     dataset_id = int(dataset_cfg["dataset_id"])
     dataset_name = dataset_cfg["dataset_name"]
     nnunet_name = dataset_cfg["nnunet_name"]
@@ -391,6 +462,7 @@ def convert_dataset(dataset_cfg):
             "background": 0,
             "lesion": 1
     })
+    valueMap = dataset_cfg.get("value_map", None)
 
     multiclass = len(labels)>2
 
@@ -413,7 +485,8 @@ def convert_dataset(dataset_cfg):
         standardized_root=standardized_root,
         dataset_folder=dataset_folder,
         split="train",
-        multiclass=multiclass
+        multiclass=multiclass,
+        valueMap=valueMap
     )
 
     val_rows, val_ids = convert_split_to_nnunet(
@@ -421,7 +494,8 @@ def convert_dataset(dataset_cfg):
         standardized_root=standardized_root,
         dataset_folder=dataset_folder,
         split="val",
-        multiclass=multiclass
+        multiclass=multiclass,
+        valueMap=valueMap
     )
 
     test_rows, test_ids = convert_split_to_nnunet(
@@ -429,7 +503,8 @@ def convert_dataset(dataset_cfg):
         standardized_root=standardized_root,
         dataset_folder=dataset_folder,
         split="test",
-        multiclass=multiclass
+        multiclass=multiclass,
+        valueMap=valueMap
     )
 
     all_rows.extend(train_rows)
@@ -480,7 +555,16 @@ def main():
     NNUNET_PREPROCESSED.mkdir(parents=True, exist_ok=True)
 
     for dataset_cfg in DATASETS:
-        convert_dataset(dataset_cfg)
+        if "subconfigs" in dataset_cfg:
+            subconfigs = make_subconfigs(dataset_cfg["subconfigs"])
+        else:
+            subconfigs = [{}]
+        for subconfig in subconfigs:
+            #Make a copy of the cfg so iterations can run properly
+            cfg_copy = copy.deepcopy(dataset_cfg)
+            edit_yaml(cfg_copy,subconfig)
+            convert_dataset(cfg_copy)
+            dataset_cfg["dataset_id"] = dataset_cfg["dataset_id"] + 1
 
 
 if __name__ == "__main__":

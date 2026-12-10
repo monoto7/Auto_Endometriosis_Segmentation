@@ -1,0 +1,21 @@
+dataset:
+  - nnunet/600.yaml
+  - nnunet/601.yaml
+  #- nnunet/602.yaml
+  #- nnunet/603.yaml
+  #- nnunet/604.yaml
+  - nnunet/610.yaml
+  - nnunet/611.yaml
+  #- nnunet/612.yaml
+  #- nnunet/613.yaml
+  #- nnunet/614.yaml
+  #- nnunet/620.yaml
+  #- nnunet/621.yaml
+  #- nnunet/622.yaml
+  #- nnunet/623.yaml
+  #- nnunet/624.yaml
+  #- nnunet/630.yaml
+  #- nnunet/631.yaml
+  #- nnunet/632.yaml
+  #- nnunet/633.yaml
+  #- nnunet/634.yaml

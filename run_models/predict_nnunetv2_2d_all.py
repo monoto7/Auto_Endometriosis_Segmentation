@@ -3,10 +3,12 @@ import shutil
 import subprocess
 import sys
 
+import copy
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-
+from src.utils.misc_utils import make_subconfigs
+from src.utils.misc_utils import edit_yaml
 from src.utils.nnunet_env import (
     get_nnunet_environment,
     NNUNET_RAW,
@@ -40,10 +42,15 @@ DATASETS = [
     #     "dataset_id": 506,
     #     "dataset_folder": "Dataset506_GynSurg170",
     #  },
-     {
-        "dataset_id": 507,
-        "dataset_folder": "Dataset507_GynSurg255",
-     },
+    #  {
+    #     "dataset_id": 507,
+    #     "dataset_folder": "Dataset507_GynSurg255",
+    #  },
+    {
+        "dataset_id": "6xx",
+        "dataset_folder": "Dataset{dataset_id}_GynSurg_{class}_{fold}",
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "nnunet.yaml",
+    },
 ]
 
 CONFIGURATION = "2d"
@@ -183,11 +190,19 @@ def main():
     print("=" * 100)
 
     for dataset_cfg in DATASETS:
-        predict_dataset(
-            dataset_id=dataset_cfg["dataset_id"],
-            dataset_folder=dataset_cfg["dataset_folder"],
-            env=env,
-        )
+        if "subconfigs" in dataset_cfg:
+            subconfigs = make_subconfigs(dataset_cfg["subconfigs"])
+        else:
+            subconfigs = [{}]
+        for subconfig in subconfigs:
+            #Make a copy of the cfg so iterations can run properly
+            cfg_copy = copy.deepcopy(dataset_cfg)
+            edit_yaml(cfg_copy,subconfig)
+            predict_dataset(
+                dataset_id=cfg_copy["dataset_id"],
+                dataset_folder=cfg_copy["dataset_folder"],
+                env=env,
+            )
 
     print(f"\nAll selected nnU-Net v2 {NNUNET_EPOCH_STRING} predictions finished.")
 

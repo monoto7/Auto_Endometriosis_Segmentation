@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import sys
 
+import copy
+
 import pandas as pd
 
 ##########################################################
@@ -22,7 +24,8 @@ import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
-
+from src.utils.misc_utils import make_subconfigs
+from src.utils.misc_utils import edit_yaml
 from src.utils.nnunet_env import (
     get_nnunet_environment,
     NNUNET_PREPROCESSED,
@@ -50,25 +53,31 @@ DATASETS = [
     #     "dataset_name": "GLENDA_clean",
     #     "dataset_folder": "Dataset503_GLENDA_clean",
     # },
-    # {
-    #     "dataset_id": 504,
-    #     "dataset_name": "GynSurg",
-    #     "dataset_folder": "Dataset504_GynSurg",
+    #  {
+    #      "dataset_id": 504,
+    #      "dataset_name": "GynSurg",
+    #      "dataset_folder": "Dataset504_GynSurg",
+    #  },
+    #  {
+    #      "dataset_id": 505,
+    #      "dataset_name": "GynSurg85",
+    #      "dataset_folder": "Dataset505_GynSurg85",
+    #  },
+    #  {
+    #      "dataset_id": 506,
+    #      "dataset_name": "GynSurg170",
+    #      "dataset_folder": "Dataset506_GynSurg170",
     # },
     # {
-    #     "dataset_id": 505,
-    #     "dataset_name": "GynSurg85",
-    #     "dataset_folder": "Dataset505_GynSurg85",
-    # },
-    # {
-    #     "dataset_id": 506,
-    #     "dataset_name": "GynSurg170",
-    #     "dataset_folder": "Dataset506_GynSurg170",
+    #     "dataset_id": 507,
+    #     "dataset_name": "GynSurg255",
+    #     "dataset_folder": "Dataset507_GynSurg255",
     # },
     {
-        "dataset_id": 507,
-        "dataset_name": "GynSurg255",
-        "dataset_folder": "Dataset507_GynSurg255",
+        "dataset_id": "6xx",
+        "dataset_name": "GynSurg",
+        "dataset_folder": "Dataset{dataset_id}_GynSurg_{class}_{fold}",
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "nnunet.yaml",
     },
 ]
 
@@ -258,27 +267,34 @@ def main():
     print("=" * 100)
 
     for dataset_cfg in DATASETS:
-        verify_dataset_json_rgb(dataset_cfg["dataset_folder"])
+        if "subconfigs" in dataset_cfg:
+            subconfigs = make_subconfigs(dataset_cfg["subconfigs"])
+        else:
+            subconfigs = [{}]
+        for subconfig in subconfigs:
+            #Make a copy of the cfg so iterations can run properly
+            cfg_copy = copy.deepcopy(dataset_cfg)
+            edit_yaml(cfg_copy,subconfig)
+            verify_dataset_json_rgb(cfg_copy["dataset_folder"])
 
-        plan_and_preprocess_dataset(
-            dataset_id=dataset_cfg["dataset_id"],
-            env=env,
-        )
+            plan_and_preprocess_dataset(
+                dataset_id=cfg_copy["dataset_id"],
+                env=env,
+            )
 
-        rewrite_custom_split(
-            dataset_name=dataset_cfg["dataset_name"],
-            dataset_folder=dataset_cfg["dataset_folder"],
-        )
+            rewrite_custom_split(
+                dataset_name=cfg_copy["dataset_name"],
+                dataset_folder=cfg_copy["dataset_folder"],
+            )
 
-    print("=" * 100)
-    print(f"Training nnU-Net v2 2D fold 0 with {TRAINER}")
-    print("=" * 100)
+            print("=" * 100)
+            print(f"Training nnU-Net v2 2D fold 0 with {TRAINER}")
+            print("=" * 100)
 
-    for dataset_cfg in DATASETS:
-        train_dataset(
-            dataset_id=dataset_cfg["dataset_id"],
-            env=env,
-        )
+            train_dataset(
+                dataset_id=cfg_copy["dataset_id"],
+                env=env,
+            )
 
     print(f"\nAll selected nnU-Net v2 2D {NNUNET_EPOCH_STRING} trainings finished.")
 

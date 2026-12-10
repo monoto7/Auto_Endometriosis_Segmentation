@@ -1,0 +1,7 @@
+substrings:
+  fold: fold_2
+  class: 'multi'
+  dataset_id: '601'
+insertions:
+  dataset_id: 601
+  classes: [85,170,255]

@@ -5,8 +5,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 from tqdm import tqdm
-import yaml
-
+import copy
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -24,8 +23,8 @@ from src.utils.nnunet_env import (
 from src.utils.mask_utils import load_mask
 from src.utils.mask_utils import save_mask
 from src.utils.mask_utils import rescale_mask
-from src.utils.misc_utils import load_yaml
-
+from src.utils.misc_utils import make_subconfigs
+from src.utils.misc_utils import edit_yaml
 
 
 
@@ -47,26 +46,12 @@ DATASETS = [
     #     "dataset_folder": "Dataset503_GLENDA_clean",
     #     "output_name": "GLENDA_clean",
     # },
-    # {
-    #         "dataset_name": "GynSurg",
-    #         "dataset_folder": "Dataset504_GynSurg",
-    #         "output_name": "GynSurg",
-    #         "dataset_conf": "gynsurg.yaml"
-    # },
-    # {
-    #         "dataset_name": "GynSurg85",
-    #         "dataset_folder": "Dataset505_GynSurg85",
-    #         "output_name": "GynSurg85",
-    # },
-    # {
-    #         "dataset_name": "GynSurg170",
-    #         "dataset_folder": "Dataset506_GynSurg170",
-    #         "output_name": "GynSurg170",
-    # },
     {
-            "dataset_name": "GynSurg255",
-            "dataset_folder": "Dataset507_GynSurg255",
-            "output_name": "GynSurg255",
+        "dataset_name": "GynSurg",
+        "dataset_folder": "Dataset{dataset_id}_GynSurg_{class}_{fold}",
+        "output_name":"GynSurg/{fold}/{class}/",
+        "subconfigs": PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "nnunet.yaml",
+        "selected_images": ['GANSEG_01_0_015300_08-30-00','GANSEG_01_0_019295_10-43-05','GANSEG_01_0_020303_11-16-23','GANSEG_01_0_020805_11-33-15','GANSEG_01_1_012257_06-48-17','GANSEG_02_0_011353_06-18-13','GANSEG_02_0_011889_06-36-09','GANSEG_02_0_015400_08-33-10','GANSEG_02_0_015781_08-46-01','GANSEG_02_0_018900_10-30-00','GANSEG_03_0_013388_07-26-08','GANSEG_03_0_014416_08-00-16','GANSEG_03_1_003500_01-56-20','GANSEG_03_1_003829_02-07-19','GANSEG_03_1_012443_06-54-23','GANSEG_04_0_017791_09-53-01','GANSEG_04_0_017956_09-58-16','GANSEG_04_0_019861_11-02-01','GANSEG_04_0_021447_11-54-27','GANSEG_04_1_002387_01-19-17','GANSEG_05_0_009000_05-00-00','GANSEG_05_0_010612_05-53-22','GANSEG_05_0_012052_06-41-22','GANSEG_05_1_007200_04-00-00','GANSEG_05_1_012007_06-40-07']
     },
 ]
 
@@ -147,6 +132,7 @@ def evaluate_split(
     output_root: Path,
     split_name: str,
     classes: list = ["255"],
+    preselected_images: list = []
 ):
     split_df = conversion_df[conversion_df["split"] == split_name].copy()
 
@@ -159,6 +145,8 @@ def evaluate_split(
 
     inference_rows = []
     metric_rows = []
+
+    no_preselection = len(preselected_images) > 0
 
     for _, row in tqdm(
         split_df.iterrows(),
@@ -191,26 +179,27 @@ def evaluate_split(
 
         pred_mask = rescale_mask(pred_mask,classes=classes)
         gt_mask = rescale_mask(gt_mask, classes=classes)
+        preselected = source_image.stem in preselected_images
+        if(no_preselection or preselected):
+            save_mask(pred_mask, merged_mask_path)
 
-        save_mask(pred_mask, merged_mask_path)
-
-        overlay_path = overlay_dir / f"{case_id}_overlay.png"
-
-        save_overlay(
-            image_path=source_image,
-            gt_mask=gt_mask,
-            pred_mask=pred_mask,
-            output_path=overlay_path,
-        )
-        if len(classes)>1 :
-            for class_value in classes:
-                overlay_path = overlay_dir / f"{case_id}_{class_value}_overlay.png"
-                save_overlay(
-                    image_path=source_image,
-                    gt_mask=gt_mask==int(class_value),
-                    pred_mask=pred_mask==int(class_value),
-                    output_path=overlay_path,
-                )
+            overlay_path = overlay_dir / f"{source_image.stem}_overlay.png"
+            
+            save_overlay(
+                image_path=source_image,
+                gt_mask=gt_mask,
+                pred_mask=pred_mask,
+                output_path=overlay_path,
+            )
+            if len(classes)>1 :
+                for class_value in classes:
+                    overlay_path = overlay_dir / f"{source_image.stem}_{class_value}_overlay.png"
+                    save_overlay(
+                        image_path=source_image,
+                        gt_mask=gt_mask==int(class_value),
+                        pred_mask=pred_mask==int(class_value),
+                        output_path=overlay_path,
+                    )
 
         for class_value in classes:
             metrics = compute_multiclass_metrics(
@@ -328,13 +317,7 @@ def evaluate_dataset(dataset_cfg):
     output_name = dataset_cfg["output_name"]
 
     #Load dataset conf for proper multiclass output
-    dataset_conf_loc = dataset_cfg.get("dataset_conf", None)
-
-    dataset_conf = None
-    classes = ["255"]
-    if(dataset_conf_loc is not None):
-        dataset_conf = load_yaml(PROJECT_ROOT / "configs" / "datasets" / dataset_conf_loc)
-        classes = dataset_conf.get("classes", ["255"])
+    classes = dataset_cfg.get("classes", ["255"])
     raw_dataset_folder = NNUNET_RAW / dataset_folder
 
     conversion_df = load_conversion_report(
@@ -391,7 +374,15 @@ def main():
     setup_nnunet_environment()
 
     for dataset_cfg in DATASETS:
-        evaluate_dataset(dataset_cfg)
+        if "subconfigs" in dataset_cfg:
+            subconfigs = make_subconfigs(dataset_cfg["subconfigs"])
+        else:
+            subconfigs = [{}]
+        for subconfig in subconfigs:
+            #Make a copy of the cfg so iterations can run properly
+            cfg_copy = copy.deepcopy(dataset_cfg)
+            edit_yaml(cfg_copy,subconfig)
+            evaluate_dataset(cfg_copy)
 
 
 if __name__ == "__main__":
