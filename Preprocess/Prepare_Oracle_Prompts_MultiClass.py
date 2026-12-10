@@ -4,15 +4,22 @@ import cv2
 import numpy as np
 import pandas as pd
 from PIL import Image
-
+import sys
 
 # ============================================================
-# Multiclass Oracle prompt generation for GynSurg
+# Multiclass Oracle prompt generation
 # Positive point + tight box + local negative background points
 # ============================================================
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT_ROOT))
+from src.utils.misc_utils import make_subconfigs
+from src.utils.misc_utils import edit_yaml
+import copy
+
 DATASETS = {
-    "GynSurg": Path(r"C:\\Users\\cooll\\OneDrive\\Documents\\SPARC\\SplitDatasets\\GynSurg")
+    "GynSurg": [Path(r"/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/{class}/"),PROJECT_ROOT / "configs" / "experiments" / "GynSurg" / "SubConfigs" / "SAM.yaml"]
+    #"UDUreter": Path(r"/data/m_meyer/AES/SplitDatasets/UDUreter_ClassSplit")
 }
 
 SPLITS = ["train", "val", "test"]
@@ -532,17 +539,29 @@ def combine_dataset_csvs(dataset_name: str, dataset_root: Path):
 
 def main():
     for dataset_name, dataset_root in DATASETS.items():
+        
         print("\n" + "=" * 80)
         print(f"Generating oracle prompts for {dataset_name}")
         print("=" * 80)
+        if isinstance(dataset_root,list):
+            dataset_subconfigs=dataset_root[1]
+            dataset_root=dataset_root[0]
+        if dataset_subconfigs is not None:
+            subconfigs = make_subconfigs(dataset_subconfigs)
+        else:
+            subconfigs = [{}]
+        for subconfig in subconfigs:
+            #copy the root into a dict so further iterations run properly
+            dataset_root_dict = {"dataset_root":copy.copy(dataset_root)}
+            edit_yaml(dataset_root_dict,subconfig)
+            
+            if not dataset_root_dict["dataset_root"].exists():
+                raise FileNotFoundError(f"Dataset root not found: {dataset_root_dict['dataset_root']}")
 
-        if not dataset_root.exists():
-            raise FileNotFoundError(f"Dataset root not found: {dataset_root}")
+            for split in SPLITS:
+                process_split(dataset_name, dataset_root_dict['dataset_root'], split)
 
-        for split in SPLITS:
-            process_split(dataset_name, dataset_root, split)
-
-        combine_dataset_csvs(dataset_name, dataset_root)
+            combine_dataset_csvs(dataset_name, dataset_root_dict['dataset_root'])
 
     print("\nDone.")
 
