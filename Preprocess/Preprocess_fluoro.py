@@ -14,16 +14,16 @@ from PIL import Image
 
 # --- Input folders ---
 FRAMES_DIR = Path(
-    r"C:\Users\cooll\OneDrive\Documents\SPARC\Fluoro\fluoro-datagen-codex-playground\data\scene_2435673179\rgbs"
+    r"/data/m_meyer/Fluoro/fluoro-datagen/data/"
 )
 
 ANNOTS_DIR = Path(
-    r"C:\Users\cooll\OneDrive\Documents\SPARC\Fluoro\fluoro-datagen-codex-playground\data\scene_2435673179\rgb_masks\vessel_tubes"
+    r"/data/m_meyer/Fluoro/fluoro-datagen/data/"
 )
 
 # --- Output folder ---
 OUT_ROOT = Path(
-    r"C:\Users\cooll\OneDrive\Documents\SPARC\SplitDatasets\Fluoro"
+    r"/data/m_meyer/AES/SplitDatasets/Fluoro"
 )
 
 # --- Split settings ---
@@ -47,11 +47,11 @@ def extract_case_id(filename: str) -> str:
       c_102_v_(video_3124.mp4)_f_97.jpg -> c_102
 
     If no case ID is found, the full stem is used as fallback.
-    """
-    match = re.match(r"^(c_\d+)_", filename)
+    """'/data/m_meyer/Fluoro/fluoro-datagen/data/scene_600232345/rgb_masks/'
+    match = re.search(r"scene_\d+", str(filename))
+        
     if match:
-        return match.group(1)
-
+        return match.group(0)
     return Path(filename).stem
 
 
@@ -63,13 +63,14 @@ def collect_image_mask_pairs():
       frames/xxx.jpg
       annots/xxx.png
     """
-    image_paths = sorted(FRAMES_DIR.glob("*.png"))
+    image_paths = sorted(FRAMES_DIR.rglob("*/rgbs/*.png"))
+    
 
     pairs = []
     missing_masks = []
 
     for image_path in image_paths:
-        mask_path = ANNOTS_DIR / f"{image_path.stem}.png"
+        mask_path = ANNOTS_DIR / image_path.parent.parent / "rgb_masks" / "vessel_tubes" / f"{image_path.stem}.png"
 
         if mask_path.exists():
             pairs.append((image_path, mask_path))
@@ -208,8 +209,8 @@ def process_split(split_name: str, pairs):
 
     for image_path, mask_path in pairs:
         try:
-            image_dst = images_out / image_path.name
-            mask_dst = masks_out / f"{image_path.stem}.png"
+            image_dst = images_out / (image_path.parent.parent.name+"_"+image_path.name)
+            mask_dst = masks_out / f"{image_path.parent.parent.name}_{image_path.stem}.png"
 
             # Copy original RGB laparoscopic image unchanged.
             shutil.copy2(image_path, image_dst)
