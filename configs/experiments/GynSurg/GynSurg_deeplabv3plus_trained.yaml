@@ -1,0 +1,18 @@
+experiment_name: "GynSurg_DeepLabV3Plus_Trained"
+
+dataset_config: "configs/datasets/gynsurg.yaml"
+model_config: "configs/models/deeplabv3plus.yaml"
+
+output_root: "/data/m_meyer/AES/OrganSegmentationResults/GynSurg/{fold}/{class}/DeepLabV3Plus/trained"
+
+splits:
+  train: train
+  val: val
+  test: test
+
+save:
+  merged_masks: true
+  overlays: true
+  selected_images: ['GANSEG_01_0_015300_08-30-00','GANSEG_01_0_019295_10-43-05','GANSEG_01_0_020303_11-16-23','GANSEG_01_0_020805_11-33-15','GANSEG_01_1_012257_06-48-17','GANSEG_02_0_011353_06-18-13','GANSEG_02_0_011889_06-36-09','GANSEG_02_0_015400_08-33-10','GANSEG_02_0_015781_08-46-01','GANSEG_02_0_018900_10-30-00','GANSEG_03_0_013388_07-26-08','GANSEG_03_0_014416_08-00-16','GANSEG_03_1_003500_01-56-20','GANSEG_03_1_003829_02-07-19','GANSEG_03_1_012443_06-54-23','GANSEG_04_0_017791_09-53-01','GANSEG_04_0_017956_09-58-16','GANSEG_04_0_019861_11-02-01','GANSEG_04_0_021447_11-54-27','GANSEG_04_1_002387_01-19-17','GANSEG_05_0_009000_05-00-00','GANSEG_05_0_010612_05-53-22','GANSEG_05_0_012052_06-41-22','GANSEG_05_1_007200_04-00-00','GANSEG_05_1_012007_06-40-07']
+
+num_labels: 4

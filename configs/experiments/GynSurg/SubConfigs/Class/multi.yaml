@@ -1,0 +1,7 @@
+substrings:
+  class: 'multi'
+  class_name: Multi
+insertions:
+  num_labels: 4
+  classes: [85,170,255]
+  

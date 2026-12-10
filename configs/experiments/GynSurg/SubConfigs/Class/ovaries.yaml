@@ -1,0 +1,5 @@
+substrings:
+  class: '255'
+  class_name: Ovaries
+insertions:
+  num_labels: 1

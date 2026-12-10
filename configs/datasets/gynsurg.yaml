@@ -1,6 +1,6 @@
 dataset_name: GynSurg
 
-dataset_root: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC\\SplitDatasets\\GynSurg"
+dataset_root: "/data/m_meyer/AES/SplitDatasets/GynSurg/{fold}/{class}"
 
 splits:
   train:
@@ -17,5 +17,3 @@ splits:
     images: "test/images"
     masks: "test/masks"
     prompts: "oracle_prompts/GynSurg_test_oracle_prompts.csv"
-  
-classes: [85,170,255]
