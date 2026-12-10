@@ -8,6 +8,8 @@ import yaml
 from PIL import Image
 from tqdm import tqdm
 
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
 '''
 his conversion treats connected components in your binary mask as pseudo-instances.
 If two lesions touch, YOLO will see them as one instance.
@@ -37,43 +39,64 @@ DATASETS = [
     #     "yolo_root": Path(r"F:\Datasets\YOLO datasets\GLENDA_clean_yolo_seg"),
     #     "yaml_name": "glenda_clean_yolo_seg.yaml",
     # },
+    # {
+    #     "dataset_name": "GynSurg",
+    #     "standardized_root": Path(
+    #         r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/"
+    #     ),
+    #     "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_yolo_seg"),
+    #     "yaml_name": "GynSurg_yolo_seg.yaml",
+    #     "label_names" : {85:"Uterus",170:"Fallopian Tubes",255:"Ovaries"}
+    # },
+    # {
+    #     "dataset_name": "GynSurg85",
+    #     "standardized_root": Path(
+    #         r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/85"
+    #     ),
+    #     "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_85_yolo_seg"),
+    #     "yaml_name": "GynSurg_85_yolo_seg.yaml",
+    #     "label_names" : {255:"Uterus"}
+    # },
+    # {
+    #     "dataset_name": "GynSurg170",
+    #     "standardized_root": Path(
+    #         r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/170"
+    #     ),
+    #     "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_170_yolo_seg"),
+    #     "yaml_name": "GynSurg_170_yolo_seg.yaml",
+    #     "label_names" : {255:"Fallopian Tubes"}
+    # },
+    # {
+    #     "dataset_name": "GynSurg255",
+    #     "standardized_root": Path(
+    #         r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/255"
+    #     ),
+    #     "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_255_yolo_seg"),
+    #     "yaml_name": "GynSurg_255_yolo_seg.yaml",
+    #     "label_names" : {255:"Ovaries"}
+    # },
+    #{
+    #    "dataset_name": "GynSurg_65",
+    #    "standardized_root": Path(
+    #        r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit_65/"
+    #    ),
+    #    "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg65_yolo_seg"),
+    #    "yaml_name": "GynSurg_yolo_seg.yaml",
+    #    "label_names" : {85:"Uterus",170:"Fallopian Tubes",255:"Ovaries"}
+    #},
     {
-        "dataset_name": "GynSurg",
-        "standardized_root": Path(
-            r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/"
-        ),
-        "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_yolo_seg"),
-        "yaml_name": "GynSurg_yolo_seg.yaml",
-        "label_names" : {85:"Uterus",170:"Fallopian Tubes",255:"Ovaries"}
-    },
-    {
-        "dataset_name": "GynSurg85",
-        "standardized_root": Path(
-            r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/85"
-        ),
-        "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_85_yolo_seg"),
-        "yaml_name": "GynSurg_85_yolo_seg.yaml",
-        "label_names" : {255:"Uterus"}
-    },
-    {
-        "dataset_name": "GynSurg170",
-        "standardized_root": Path(
-            r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/170"
-        ),
-        "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_170_yolo_seg"),
-        "yaml_name": "GynSurg_170_yolo_seg.yaml",
-        "label_names" : {255:"Fallopian Tubes"}
-    },
-    {
-        "dataset_name": "GynSurg255",
-        "standardized_root": Path(
-            r"/data/m_meyer/AES/SplitDatasets/GynSurg_ClassSplit/255"
-        ),
-        "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_255_yolo_seg"),
-        "yaml_name": "GynSurg_255_yolo_seg.yaml",
-        "label_names" : {255:"Ovaries"}
+         "dataset_name": "GynSurg",
+         "standardized_root": Path(
+             r"/data/m_meyer/AES/SplitDatasets/GynSurg/"
+         ),
+         "yolo_root": Path(r"/data/m_meyer/AES/YOLO datasets/GynSurg_yolo_seg"),
+         "yaml_name": "GynSurg_yolo_seg.yaml",
+         "folds" : ["fold_1","fold_2","fold_3","fold_4","fold_5"],
+         "classes" : {"multi":{85:"Uterus",170:"Fallopian Tubes",255:"Ovaries"},"85":{255:"Uterus"},"170":{255:"Fallopian Tubes"},"255":{255:"Ovaries"}},
     },
 ]
+
+
 
 SPLITS = ["train", "val", "test"]
 
@@ -409,7 +432,18 @@ def convert_dataset(dataset_cfg):
 
 def main():
     for dataset_cfg in DATASETS:
-        convert_dataset(dataset_cfg)
+        if("folds" in dataset_cfg):
+            folds = dataset_cfg["folds"]
+            classes = dataset_cfg["classes"]
+            for fold in folds:
+                for class_cfg in classes:
+                    config = dataset_cfg.copy()
+                    config["standardized_root"] = dataset_cfg["standardized_root"] / fold / class_cfg
+                    config["yolo_root"] = dataset_cfg["yolo_root"] / fold / class_cfg
+                    config["label_names"] = classes[class_cfg]
+                    convert_dataset(config)
+        else:
+            convert_dataset(dataset_cfg)
 
 
 if __name__ == "__main__":
