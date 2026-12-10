@@ -34,15 +34,15 @@ PROMPT_LABELS = {
 }
 
 METRICS_TO_PLOT = [
-    "dice",
-    "iou",
-    "precision",
-    "recall",
-    "specificity",
-    "false_positive_area_px",
-    "false_negative_area_px",
-    "gt_area_px",
-    "pred_area_px",
+    #"dice",
+    #"iou",
+    #"precision",
+    #"recall",
+    #"specificity",
+    #"false_positive_area_px",
+    #"false_negative_area_px",
+    #"gt_area_px",
+    #"pred_area_px",
 ]
 
 RATIO_METRICS = {
@@ -80,6 +80,7 @@ def detect_available_prompt_modes(
     model_name: str,
     training_state: str,
     split: str,
+    preset_folder: str | None = None,
 ):
     """
     Auto-detect prompt/result folders that contain metrics_image_level.csv.
@@ -89,7 +90,8 @@ def detect_available_prompt_modes(
     """
 
     base_dir = results_root / dataset_name / model_name / training_state
-
+    if isinstance(preset_folder,str):
+        base_dir = Path(preset_folder)
     if not base_dir.exists():
         raise FileNotFoundError(f"Results folder not found: {base_dir}")
 
@@ -132,15 +134,18 @@ def collect_csvs(
     model_name: str,
     training_state: str,
     split: str,
+    preset_folder: str|None = None
 ):
     base_dir = results_root / dataset_name / model_name / training_state
-
+    if isinstance(preset_folder,str):
+        base_dir = Path(preset_folder)
     prompt_modes = detect_available_prompt_modes(
         results_root=results_root,
         dataset_name=dataset_name,
         model_name=model_name,
         training_state=training_state,
         split=split,
+        preset_folder=preset_folder,
     )
 
     print(f"Detected result modes for {dataset_name} | {model_name} | {split}: {prompt_modes}")
@@ -435,6 +440,7 @@ def visualize_dataset_model_split(
     model_name: str,
     training_state: str,
     split: str,
+    preset_folder: str | None = None
 ):
     print("\n" + "=" * 100)
     print(f"Visualizing: {dataset_name} | {model_name} | {training_state} | {split}")
@@ -446,6 +452,7 @@ def visualize_dataset_model_split(
         model_name=model_name,
         training_state=training_state,
         split=split,
+        preset_folder=preset_folder
     )
 
     output_dir = (
@@ -455,6 +462,11 @@ def visualize_dataset_model_split(
         / training_state
         / "visualize_metrics"
     )
+    if isinstance(preset_folder,str):
+        output_dir = (
+            Path(preset_folder)
+            / "visualize_metrics"
+        )
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
