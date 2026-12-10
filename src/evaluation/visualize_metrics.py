@@ -90,11 +90,11 @@ def detect_available_prompt_modes(
     """
 
     base_dir = results_root / dataset_name / model_name / training_state
-    if isinstance(preset_folder,str):
+    if isinstance(preset_folder,str) or isinstance(preset_folder,Path):
         base_dir = Path(preset_folder)
     if not base_dir.exists():
         raise FileNotFoundError(f"Results folder not found: {base_dir}")
-
+    print(base_dir)
     detected = []
 
     for child in base_dir.iterdir():
@@ -137,8 +137,9 @@ def collect_csvs(
     preset_folder: str|None = None
 ):
     base_dir = results_root / dataset_name / model_name / training_state
-    if isinstance(preset_folder,str):
+    if isinstance(preset_folder,str) or isinstance(preset_folder,Path):
         base_dir = Path(preset_folder)
+    
     prompt_modes = detect_available_prompt_modes(
         results_root=results_root,
         dataset_name=dataset_name,
@@ -445,7 +446,7 @@ def visualize_dataset_model_split(
     print("\n" + "=" * 100)
     print(f"Visualizing: {dataset_name} | {model_name} | {training_state} | {split}")
     print("=" * 100)
-
+    print(preset_folder)
     image_metrics_df, inference_df, prompt_modes = collect_csvs(
         results_root=results_root,
         dataset_name=dataset_name,
@@ -462,7 +463,7 @@ def visualize_dataset_model_split(
         / training_state
         / "visualize_metrics"
     )
-    if isinstance(preset_folder,str):
+    if isinstance(preset_folder,str) or isinstance(preset_folder,Path):
         output_dir = (
             Path(preset_folder)
             / "visualize_metrics"
