@@ -35,7 +35,6 @@ def evaluate_records_and_save(
 
     inference_rows = []
     metric_rows = []
-
     for record in records:
         image_name = record["image_name"]
         image_path = record["image_path"]
@@ -51,29 +50,32 @@ def evaluate_records_and_save(
 
         merged_name = f"{Path(image_name).stem}.png"
         merged_path = merged_dir / merged_name
+        selected_only = "selected_images" in save_cfg
 
         if save_cfg.get("merged_masks", True):
-            save_mask(pred_mask, merged_path)
+            if(not selected_only or Path(image_name).stem in save_cfg["selected_images"]):
+                save_mask(pred_mask, merged_path)
 
         if save_cfg.get("overlays", True):
-            overlay_path = overlay_dir / f"{Path(image_name).stem}_overlay.png"
+            if(not selected_only or Path(image_name).stem in save_cfg["selected_images"]):
+                overlay_path = overlay_dir / f"{Path(image_name).stem}_overlay.png"
 
-            save_overlay(
-                image_path=image_path,
-                gt_mask=gt_mask,
-                pred_mask=pred_mask,
-                output_path=overlay_path,
-            )
-            if(len(classes) != 1):
-                for classId in classes:
-                    overlay_path = overlay_dir / f"{Path(image_name).stem}_{classId}_overlay.png"
-                    
-                    save_overlay(
-                        image_path=image_path,
-                        gt_mask=gt_mask==int(classId),
-                        pred_mask=pred_mask==int(classId),
-                        output_path=overlay_path,
-                    )
+                save_overlay(
+                    image_path=image_path,
+                    gt_mask=gt_mask,
+                    pred_mask=pred_mask,
+                    output_path=overlay_path,
+                )
+                if(len(classes) != 1):
+                    for classId in classes:
+                        overlay_path = overlay_dir / f"{Path(image_name).stem}_{classId}_overlay.png"
+                        
+                        save_overlay(
+                            image_path=image_path,
+                            gt_mask=gt_mask==int(classId),
+                            pred_mask=pred_mask==int(classId),
+                            output_path=overlay_path,
+                        )
 
         for class_name in classes:
             #Use multiclass metrics and just assume 255, assuming pre-processing will make everything a binary mask in the non-multiclass case
@@ -122,7 +124,6 @@ def evaluate_records_and_save(
 
             metric_row.update(metrics)
             metric_rows.append(metric_row)
-
     inference_df = pd.DataFrame(inference_rows)
     metrics_df = pd.DataFrame(metric_rows)
 
