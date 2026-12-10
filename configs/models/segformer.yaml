@@ -7,12 +7,12 @@ pretrained_model_name: "nvidia/segformer-b2-finetuned-ade-512-512"
 num_labels: 1
 
 image_size: 512
-batch_size: 4
+batch_size: 8
 num_workers: 4
 
 epochs: 100
 learning_rate: 0.00006
-weight_decay: 0.00001
+weight_decay: 0.01
 
 loss:
   dice_weight: 0.5
