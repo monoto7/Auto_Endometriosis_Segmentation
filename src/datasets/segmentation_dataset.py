@@ -5,6 +5,8 @@ import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import Dataset
+import albumentations as A
+
 
 #Making a higher level class to reduce code duplication
 class SegmentationDataset(Dataset):
@@ -48,6 +50,25 @@ class SegmentationDataset(Dataset):
         if not self.image_paths:
             raise RuntimeError(f"No images found in: {self.images_dir}")
 
+        self.transform = A.Compose(
+        [
+            A.HorizontalFlip(p=0.5),
+            A.VerticalFlip(p=0.5),
+            A.Affine(
+                scale=(0.9, 1.1),
+                translate_percent=(-0.05, 0.05),
+                rotate=(-20, 20),
+                border_mode=cv2.BORDER_CONSTANT,
+                fill_mask=255,
+                p=0.5,
+            ),
+            A.RandomBrightnessContrast(
+                brightness_limit=0.15,
+                contrast_limit=0.15,
+                p=0.5,
+            ),
+        ],
+        )
     def __len__(self):
         return len(self.image_paths)
 
@@ -66,15 +87,10 @@ class SegmentationDataset(Dataset):
         if not self.augment:
             return image, mask
 
-        if np.random.rand() < 0.5:
-            image = np.ascontiguousarray(np.fliplr(image))
-            mask = np.ascontiguousarray(np.fliplr(mask))
+        augmented = self.transform(image=image,mask=mask)
 
-        if np.random.rand() < 0.5:
-            image = np.ascontiguousarray(np.flipud(image))
-            mask = np.ascontiguousarray(np.flipud(mask))
 
-        return image, mask
+        return augmented["image"], augmented["mask"]
 
     def __getitem__(self, index):
         image_path = self.image_paths[index]
