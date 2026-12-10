@@ -1,13 +1,13 @@
 model_name: SurgiSAM2
 training_state: frozen
 
-sam2_repo_root: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC\\Models\\SAM2\\sam2"
+sam2_repo_root: "/data/m_meyer/AES/Models/sam2/sam2"
 #surgisam2_repo_root: "F:/Models/SurgiSAM2"
 
-checkpoint: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC\\SAM checkpoints\\Curated400_checkpoint_26.pt"
+checkpoint: "/data/m_meyer/AES/Models/SurgiSAM2/checkpoints/Curated400_checkpoint_26.pt"
 
 # This worked in your install test.
-model_cfg: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC\\Models\\SAM2\\sam2\\sam2\\configs\\sam2.1\\sam2.1_hiera_b+.yaml"
+model_cfg: "//data/m_meyer/AES/Models/sam2/sam2/sam2/configs/sam2.1/sam2.1_hiera_b+.yaml"
 
 device: "cuda"
 multimask_output: true
