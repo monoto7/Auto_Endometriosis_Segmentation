@@ -3,7 +3,7 @@ experiment_name: "GynSurg_SAMMed2D_Frozen_OraclePrompts"
 dataset_config: "configs/datasets/Fluoro.yaml"
 model_config: "configs/models/sammed2d_frozen.yaml"
 
-output_root: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC/OrganSegmentationTesting/Fluoro/SamMed2D/"
+output_root: "/data/m_meyer/AES/OrganSegmentationResults/Fluoro/SamMed2D/"
 
 splits:
   - val

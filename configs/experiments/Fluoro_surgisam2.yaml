@@ -3,7 +3,7 @@ experiment_name: "GynSurg_SurgiSAM2_Frozen_OraclePrompts"
 dataset_config: "configs/datasets/Fluoro.yaml"
 model_config: "configs/models/surgisam2_frozen.yaml"
 
-output_root: "C:\\Users\\cooll\\OneDrive\\Documents\\SPARC/OrganSegmentationTesting/Fluoro/SurgiSam/"
+output_root: "/data/m_meyer/AES/OrganSegmentationResults/Fluoro/SurgiSam/"
 
 splits:
   - val
