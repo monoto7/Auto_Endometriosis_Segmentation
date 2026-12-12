@@ -1,4 +1,4 @@
-experiment_name: "GynSurg_SegFormer_Trained"
+experiment_name: "Fluoro_SegFormer_Trained"
 dataset_config: "configs/datasets/Fluoro.yaml"
 model_config: "configs/models/segformer.yaml"
 output_root: "/data/m_meyer/AES/OrganSegmentationResults/Fluoro/SegFormer/trained/"
@@ -11,3 +11,4 @@ splits:
 save:
   merged_masks: true
   overlays: true
+  selected_images: [scene_188135740_sample-0000_0000_0001]
