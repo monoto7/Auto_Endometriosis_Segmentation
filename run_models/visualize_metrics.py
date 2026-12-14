@@ -11,7 +11,7 @@ from src.evaluation.visualize_metrics import visualize_dataset_model_split
 # Generic metric visualization launcher
 # ============================================================
 
-RESULTS_ROOT = Path(r"C:\Users\cooll\OneDrive\Documents\SPARC\\OrganSegmentationTesting\\")
+RESULTS_ROOT = Path(r"/data/m_meyer/AES/OrganSegmentationResults")
 
 # Change these when visualizing another model.
 MODEL_NAME = "SAM2"
@@ -26,9 +26,9 @@ DATASETS_TO_VISUALIZE = [
 ]
 
 SPLITS_TO_VISUALIZE = [
-    #"val",
-    #"test",
-    "train"
+    "val",
+    "test",
+    #"train"
 ]
 
 
